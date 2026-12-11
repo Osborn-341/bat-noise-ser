@@ -1,0 +1,14 @@
+﻿\begin{figure}[htbp]
+\centering
+\includegraphics[width=0.84\textwidth]{figures/fig2.png}
+\caption{Where the errors concentrate. Row-normalised confusion matrices under
+0.5--1.5\,kHz noise at 0\,dB, predictions pooled over the five held-out folds (rows sum to
+one). The two endpoints of the training comparison are shown: the baseline routes 96.6\% of
+utterances to disgust, and the final model still routes 52.3\%, so the collapse is reduced
+but not removed; fear (0.12) and neutral (0.19) retain the lowest recall. The effect of
+band-limited augmentation itself is isolated in Fig.~\ref{fig:main}(b), which compares MC
+with MC+BL; the two panels here differ in both training changes and therefore do not
+attribute the reduction to either one alone. ``$\cdot$'' marks shares between 0.005 and
+0.05; a blank cell is below 0.005.}
+\label{fig:confusion}
+\end{figure}

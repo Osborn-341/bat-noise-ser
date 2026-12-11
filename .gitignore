@@ -1,0 +1,12 @@
+﻿__pycache__/
+*.pyc
+*.pt
+*.aux
+*.log
+*.out
+*.syncthing*
+.DS_Store
+data/
+results_speech/
+results_noiseaug/
+results_noiseaug_band/

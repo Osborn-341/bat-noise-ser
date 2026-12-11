@@ -1,0 +1,38 @@
+# BAT on CIFAR-10 -- stage 0 (implementation check).
+# Flat key.sub format, parsed by src/utils.py:load_config (no PyYAML needed).
+#
+# Anything the paper does not specify for CIFAR-10 is recorded in deviations.md.
+
+seed: 0
+out_dir: ./results
+
+# --- model ---------------------------------------------------------------
+model.in_chans: 3
+model.num_classes: 10
+model.img_size: [32, 32]          # (H, W); internally T = W, D = H
+model.dims: [112, 224]            # per stage; chosen so the total is ~15 Mb fp32
+model.depths: [2, 4]              # 6 layers total, matches "BAT-6/(8,4)"
+model.heads: [4, 8]
+model.block_sizes: [[8, 8], [4, 4]]   # (bh along T, bd along D) per stage
+model.ffn_factor: 2               # paper's speech value
+model.cross_mode: alternate       # alternate | parallel | off
+model.use_fcce: true
+model.cross_cout: 1               # channels kept after adaptive average pooling
+model.alpha: 1.0                  # FCCE smoothing factor, paper: alpha in (0, 1]
+model.dropout: 0.1                # FFN only; attention dropout is forced to 0
+
+# --- data ----------------------------------------------------------------
+data.root: ./data
+data.batch_size: 128
+data.num_workers: 4
+data.val_size: 5000               # carved out of the 50k train split
+data.download: true
+
+# --- optimisation --------------------------------------------------------
+train.epochs: 200
+train.warmup_epochs: 20           # linear warmup, then cosine
+train.lr: 0.01
+train.weight_decay: 5e-4
+train.grad_clip: 1.0
+train.label_smoothing: 0.1
+train.amp: true

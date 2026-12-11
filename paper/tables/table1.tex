@@ -1,0 +1,20 @@
+﻿\begin{table}[htbp]
+\centering
+\caption{Test-set UA (\%) on CREMA-D. Mean $\pm$ sample standard deviation over the five actor-disjoint folds. The white-noise and band-limited rows at 0\,dB share the same whole-clip SNR, while \emph{central 10\%} measures the SNR inside the corrupted window instead. Boldface marks the primary narrowband comparison.}
+\label{tab:main}
+\begin{tabular}{lccc}
+\toprule
+Condition & Baseline & MC & MC+BL \\
+\midrule
+clean & 54.6 $\pm$ 3.2 & 51.7 $\pm$ 1.5 & 51.1 $\pm$ 1.6 \\
+white 10 dB & 23.0 $\pm$ 3.1 & 51.1 $\pm$ 1.2 & 50.6 $\pm$ 1.9 \\
+white 0 dB & 22.3 $\pm$ 2.6 & 48.4 $\pm$ 1.5 & 47.2 $\pm$ 1.9 \\
+band 0.5--1.5\,kHz, 0 dB & 19.1 $\pm$ 2.6 & 23.7 $\pm$ 4.3 & $\mathbf{36.9}$ $\pm$ 4.0 \\
+\midrule
+babble 10 dB & 39.2 $\pm$ 2.3 & 48.5 $\pm$ 2.7 & 48.4 $\pm$ 2.5 \\
+babble 0 dB & 30.0 $\pm$ 1.4 & 40.5 $\pm$ 0.9 & 40.2 $\pm$ 1.4 \\
+\midrule
+central 10\%, 0 dB & 40.0 $\pm$ 3.3 & 50.8 $\pm$ 0.8 & 49.8 $\pm$ 1.7 \\
+\bottomrule
+\end{tabular}
+\end{table}

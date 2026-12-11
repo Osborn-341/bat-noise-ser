@@ -1,0 +1,12 @@
+{
+ "params total": "7,285,756 (~29.14 Mb fp32)",
+ "frontend": "402,499 (5.5%)",
+ "backbone": "6,883,257 (94.5%)",
+ "FLOPs / sample (fwd)": "14.01 GFLOPs",
+ "latency batch=1": "4.76 ms",
+ "latency batch=16 (per sample)": "0.87 ms",
+ "peak GPU alloc (train, b=16)": "4181 MB",
+ "peak GPU reserved (train, b=16)": "5457 MB",
+ "device": "cuda (NVIDIA RTX PRO 6000 Blackwell Server Edition)",
+ "torch": "2.8.0+cu128"
+}
