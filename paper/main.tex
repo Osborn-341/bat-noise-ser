@@ -11,75 +11,36 @@
 
 \title{What Broadband Noise Augmentation Leaves Behind:\\
 Targeted Band-Limited Augmentation for Robust Speech Emotion Recognition}
-\author{Your Name (Student ID) \quad HKUST(GZ) \quad \texttt{your.email}}
+\author{Pengbo Jiang (50026781) \quad HKUST(GZ) \quad \texttt{pjiang994@connect.hkust-gz.edu.cn}}
 
 \begin{document}
 \maketitle
 
 \begin{abstract}
-Speech emotion recognition is expected to work outside clean recordings, and the standard
-remedy is to augment training data with broadband noise at random SNRs. We ask how far that
-remedy reaches. Re-implementing BAT on CREMA-D with five speaker-disjoint folds, we find that the
-baseline trained without additive noise does not merely degrade: at 10\,dB white noise its
-unweighted average recall (UA) falls from 54.6\% to 23.0\% while 88.7\% of its predictions become
-\emph{disgust},
-a collapse onto a single predicted class. Matched multi-condition training removes this cliff
-(51.1\%), but achieves only 23.7\% UA under a 0.5--1.5\,kHz interferer at 0\,dB, barely above
-chance. Augmenting in the same spectral dimension as the failure---random band-limited noise on
-half of the white-noise draws---raises that condition to 36.9\% on average (+13.3 points, with
-all five folds improving) while clean UA moves by only $-0.7$ points. The network is a fixed
-independent reimplementation throughout.
+We tested how well broadband noise augmentation prepares a speech emotion recognizer for noise confined to a narrow frequency band. We used the same independent reimplementation of BAT on CREMA-D across training regimes and evaluated it on five speaker-disjoint folds. For the baseline trained without additive noise, white noise at 10\,dB reduced unweighted average recall (UA) from 54.6\% on clean speech to 23.0\%. The model classified 88.7\% of utterances as \emph{disgust}. Training with white noise and babble raised UA to 51.1\% on the same test, but UA was only 23.7\% under a 0.5--1.5\,kHz interferer at 0\,dB, just above chance. We then restricted half the white-noise draws to randomly sampled frequency bands. Mean UA under the narrowband interferer rose to 36.9\% (+13.3 points), with improvements in all five folds. The corresponding change in mean clean UA was $-0.7$ points.
 \end{abstract}
 
 \section{Introduction}
 
 \paragraph{Context and problem.}
-SER is used in call-centre analytics, tutoring, and remote screening, where the microphone is
-distant and the channel uncontrolled~\cite{elayadi,uesd}. Robustness is commonly obtained by
-training on noisy speech, with noise mixed in at random signal-to-noise ratios
-(SNRs)~\cite{ko,specaug,musan}. How much speech information survives that mixture, however,
-depends on \emph{where} the interferer sits. Interference confined to 0.5--1.5\,kHz may mask
-acoustic cues in that band, whereas the same energy spread over 0--8\,kHz masks far less, and an
-averaged SNR curve cannot tell the two apart. We ask whether the usual broadband augmentation
-leaves a systematic spectral blind spot, and whether an augmentation targeted at that spectrum
-can close it cheaply.
+In call-centre analytics, tutoring, and remote screening, speech emotion recognition (SER) systems may receive speech from a distant microphone over an uncontrolled channel~\cite{elayadi,uesd}. A common training strategy mixes noise into speech at randomly sampled signal-to-noise ratios (SNRs)~\cite{ko,specaug,musan}. SNR alone says little about \emph{where} the noise falls. Noise confined to 0.5--1.5\,kHz may mask speech cues in that band more strongly than the same energy spread over 0--8\,kHz. An average over these conditions obscures the difference. We ask how well broadband noise augmentation protects against narrowband interference and whether training with band-limited noise improves recognition at little cost on clean speech.
 
 \paragraph{Goals.}
-The primary objective is to quantify that blind spot and its fix on a fixed, reproducible model.
-Secondary objectives are to characterise the failure at the level of predicted classes, to
-measure the clean accuracy the fix costs, and to check whether the improvement is consistent
-across folds.
+Using a fixed, reproducible model, we measure the remaining narrowband deficit and how much targeted augmentation reduces it. We also examine which classes the model predicts under noise, how performance changes on clean speech, and whether the gains hold across folds.
 
 \paragraph{Contributions.}
-\textbf{(C1)~Diagnosis:} the noise failure is a collapse onto one predicted class with a
-measurable signature, 96.6\% of utterances predicted as \emph{disgust} under a narrowband
-interferer (Fig.~\ref{fig:confusion}). \textbf{(C2)~Gap finding:} broadband multi-condition
-training fixes the broadband condition (23.0\%$\rightarrow$51.1\% at 10\,dB white noise) but
-moves the narrowband condition only from 19.1\% to 23.7\%, so the gain transfers weakly to the
-spectral domain (Table~\ref{tab:main}). \textbf{(C3)~Targeted fix with a price tag:} random
-band-limited noise raises that condition to 36.9\% on average (+13.3, all five folds improving)
-at a clean cost of 0.7 points (Fig.~\ref{fig:main}).
+\textbf{(C1)~Error pattern:} under narrowband interference, the baseline classified 96.6\% of utterances as \emph{disgust} (Fig.~\ref{fig:confusion}). \textbf{(C2)~Transfer across noise conditions:} broadband multi-condition training improved UA substantially under broadband noise (23.0\%$\rightarrow$51.1\% under 10\,dB white noise), but narrowband UA rose only from 19.1\% to 23.7\% (Table~\ref{tab:main}). \textbf{(C3)~Benefit and cost:} training with random band-limited noise raised mean narrowband UA to 36.9\% (+13.3 points), with gains in all five folds. Mean clean UA fell by 0.7 points (Fig.~\ref{fig:main}).
 
 \paragraph{Scope.}
-The network is a fixed instrument; we make no claim that BAT's attention design is more
-noise-tolerant than another architecture, nor of generalisation to noise types absent from
-training.
+We keep the network fixed. These comparisons establish neither an advantage of BAT's attention design over other architectures nor generalisation to noise types absent from training.
 
 \section{Related Work}
 
 \paragraph{Literature review.}
-SER has moved from hand-crafted prosodic features~\cite{elayadi} to deep models, recently
-self-supervised representations~\cite{hubert} and attention architectures~\cite{bat,vaswani}.
-For augmentation, speed and volume perturbation~\cite{ko}, spectral masking~\cite{specaug}, and
-noise mixing against corpora such as MUSAN~\cite{musan} are standard. Robustness under noise is
-itself an active line: UESD~\cite{uesd} combines exponential-gain attention with
-uncertainty-balanced distillation for noisy speech. Such systems are evaluated on a single SNR
-curve, which does not separate an interferer's level from its spectral extent.
+Early SER systems relied on hand-crafted prosodic features~\cite{elayadi}. More recent approaches use self-supervised speech representations~\cite{hubert} and attention-based models~\cite{bat,vaswani}. Common augmentation methods include speed and volume perturbation~\cite{ko}, spectral masking~\cite{specaug}, and mixing speech with recordings from noise corpora such as MUSAN~\cite{musan}. UESD~\cite{uesd} addresses noisy speech through exponential-gain attention and uncertainty-balanced distillation. A single performance curve over SNR cannot distinguish the effect of noise level from that of spectral extent.
 
 \paragraph{Positioning.}
-We propose no architecture. Holding one BAT reimplementation and one noise probability fixed, we
-vary only the spectral range of the training noise, and ask what that buys, what it costs on clean
-speech, and whether the benefit holds across folds.
+We compare broadband and band-limited augmentation on the same BAT implementation. Holding the probability of adding noise fixed lets us measure how changing its spectral range affects noisy and clean speech, and whether the gain persists across folds.
 
 \section{Method}
 
@@ -92,88 +53,48 @@ n$, with the gain $\gamma$ chosen to satisfy a target SNR over a reference regio
 \qquad
 \gamma = \left(\frac{\sum_{t\in R} x_t^2}{\sum_{t\in R} n_t^2}\cdot 10^{-\mathrm{SNR}/10}\right)^{1/2}.
 \end{equation}
-The reference region matters, so we fix it for every condition: for a \emph{global} condition $R$
-is the whole valid region; for a \emph{localised} condition $R$ is the corrupted window, so that
-a short burst is not made trivially quiet by the surrounding silence. \emph{White} noise is
-$n\sim\mathcal{N}(0,I)$, \emph{babble} the unit-RMS average of four clean training clips, and
-\emph{band-limited} noise white noise filtered so that its energy lies in $[f_0,f_0+w]$.
+For a \emph{global} condition, $R$ covers the entire valid clip. For a \emph{localised} condition, $R$ covers only the corrupted window, so the surrounding silence does not dilute the level of a short burst. We draw \emph{white} noise as $n\sim\mathcal{N}(0,I)$. For \emph{babble}, we average four clean training clips and scale the mixture to unit RMS. For \emph{band-limited} noise, we filter white noise to retain energy in $[f_0,f_0+w]$.
 
 \paragraph{Training regimes.}
-The \emph{baseline} adds no noise. \emph{MC} applies noise to a clip with probability $0.5$,
-drawing the type uniformly from \{white, babble\} and the SNR from $U(-5,20)$\,dB. \emph{MC+BL}
-keeps MC unchanged except that, with probability $0.5$, the white-noise draw is band-limited with
-$f_0\sim U(200,2500)$\,Hz and $w\sim U(200,1200)$\,Hz. Randomising both band edges reduces the
-risk of specialising to one frequency range, and replacing half of the white-noise draws keeps
-the noise probability and SNR distribution identical to MC, so the two differ only in the
-spectral structure of the noise. All three regimes used the same random cropping and mel-branch
-SpecAugment; only additive-noise augmentation differed.
+The \emph{baseline} uses no additive noise. \emph{MC} adds noise to a clip with probability $0.5$, sampling uniformly from \{white, babble\} and drawing the SNR from $U(-5,20)$\,dB. In \emph{MC+BL}, each white-noise draw has probability $0.5$ of being restricted to a band with lower edge $f_0\sim U(200,2500)$\,Hz and width $w\sim U(200,1200)$\,Hz. Varying the band reduces the risk of specialising to a single frequency range. Replacing half the white-noise draws in this way preserves both the probability of adding noise and the SNR distribution used in MC. All three regimes share the same random cropping and mel-branch SpecAugment.
 
 \subsection{Model Architecture}
-We use an independent reimplementation of BAT~\cite{bat}, held fixed across all training
-regimes: a learnable log-mel front-end (128 bands, 25\,ms window, 10\,ms hop) concatenated with a
-stacked-convolution branch, a time--frequency embedding, six block/token attention layers, and a
-frequency compression and channel enhancement stage. It has 7.29\,M parameters and needs
-14.0\,GFLOPs per sample. Implementation choices the paper leaves open---block shapes, cross-block
-aggregation, the downsampling rule, and front-end details---are listed in Appendix~\ref{app:impl}.
+We use the same independent reimplementation of BAT~\cite{bat} throughout. The front-end concatenates the outputs of a learnable log-mel branch (128 bands, 25\,ms window, 10\,ms hop) and a stacked-convolution branch. The model uses a time--frequency embedding, six block/token attention layers, and frequency compression and channel enhancement. It has 7.29\,M parameters and requires 14.0\,GFLOPs per sample. Appendix~\ref{app:impl} documents our choices for the front-end, block shapes, cross-block aggregation, and downsampling where the original paper leaves details open.
 
 \subsection{Dataset and Preprocessing}
-CREMA-D~\cite{cremad} provides 7{,}442 clips from 91 actors in six classes, 16\,kHz mono. Clips
-are cropped to 2.5\,s with a random offset in training and a centred offset at test, zero-padded
-when shorter, and a validity mask keeps noise out of the padding. Splits are speaker-disjoint
-five-fold: 19/18/18/18/18 actors form the test fold and nine further actors serve as validation.
-We did not use IEMOCAP~\cite{iemocap}, whose four-class protocol is not comparable to this
-six-class task.
+CREMA-D~\cite{cremad} contains 7{,}442 clips from 91 actors across six emotion classes, recorded in 16\,kHz mono. We crop clips to 2.5\,s using a random offset for training and a centred crop at test time. We zero-pad shorter clips and add noise only to valid audio. The five speaker-disjoint test folds contain 19/18/18/18/18 actors, respectively; each fold reserves nine other actors for validation. We did not use IEMOCAP~\cite{iemocap} because its four-class protocol is not directly comparable to this six-class task.
 
 \subsection{Training Methods}
-All regimes share one recipe: 64 epochs, batch 48, AdamW~\cite{adamw} with learning rate
-$2\times10^{-4}$ and weight decay $5\times10^{-4}$, three warm-up epochs then cosine decay,
-gradient clipping at 1.0, label smoothing 0.1, and checkpoint selection by validation
-$\mathrm{WA}+\mathrm{UA}$. Augmentation is applied on the fly; validation and test data are clean
-until a test-time corruption is applied.
+We trained all models for 64 epochs with a batch size of 48, using AdamW~\cite{adamw} with a learning rate of $2\times10^{-4}$ and weight decay of $5\times10^{-4}$. Three warm-up epochs preceded cosine decay. We clipped gradients at 1.0, used label smoothing of 0.1, and selected checkpoints by validation $\mathrm{WA}+\mathrm{UA}$. We augmented training clips on the fly, kept validation audio clean, and applied test noise only during evaluation.
 
 \section{Empirical Analysis}
 
 \subsection{Experimental Setting}
-The design is three regimes $\times$ fifteen test settings, grouped in five condition families:
+The design crossed three training regimes with fifteen test settings, covering five families of conditions:
 clean; white noise at $\{20,10,5,0,-5\}$\,dB; babble at the same SNRs; a 0.5--1.5\,kHz interferer
 at $\{0,-5\}$\,dB; and noise in the central 10\% or 20\% of the valid region at 0\,dB. Global
 conditions are measured against whole-clip speech power, central-window conditions against the
 window itself, so the two families are never ranked against each other. The primary metric is
-unweighted average recall (UA), the mean per-class recall; means are over five folds and $\pm$ is
+unweighted average recall (UA), the mean per-class recall; we report means across five folds and $\pm$ is
 the sample standard deviation.
 
 \subsection{Empirical Results}
 
-\paragraph{The baseline does not degrade gracefully.}
-At 10\,dB white noise the baseline loses 31.6 points of UA (54.6\%$\rightarrow$23.0\%),
-approaching the 16.7\% chance level. Under the narrowband interferer 96.6\% of all utterances are
-predicted as \emph{disgust} (Fig.~\ref{fig:confusion}a). Errors are therefore concentrated on a
-single predicted class rather than spread over classes, which is why an averaged score
-understates the failure.
+\paragraph{Baseline predictions under noise.}
+White noise at 10\,dB reduced baseline UA by 31.6 points (54.6\%$\rightarrow$23.0\%), bringing it close to the 16.7\% chance level. Under the narrowband interferer, the baseline classified 96.6\% of all utterances as \emph{disgust} (Fig.~\ref{fig:confusion}a). UA alone does not show how strongly the errors concentrate in one predicted class.
 
-\paragraph{Matched augmentation removes the broadband cliff.}
-MC recovers most of the lost accuracy on the noise it saw: 23.0\%$\rightarrow$51.1\% at 10\,dB
-white noise and 39.2\%$\rightarrow$48.5\% at 10\,dB babble, at a clean cost of 2.9 points
-(Table~\ref{tab:main}, Fig.~\ref{fig:main}a). At the lowest SNRs recovery is partial, so we
-describe a reduction, not a removal.
+\paragraph{Matched broadband augmentation.}
+MC recovered much of the loss under the noise types used in training: UA improved (23.0\%$\rightarrow$51.1\% under 10\,dB white noise; 39.2\%$\rightarrow$48.5\% under 10\,dB babble). Clean UA fell by 2.9 points (Table~\ref{tab:main}, Fig.~\ref{fig:main}a). Recovery remained partial at the lowest SNRs.
 
 \paragraph{Transfer to the narrowband condition is weak.}
-MC improves the 0.5--1.5\,kHz interferer only from 19.1\% to 23.7\%, seven points above chance
-and far below the 48.4\% it achieves against white noise at the same whole-clip SNR. Those two
-settings share an SNR definition and differ only in spectral extent, so the 24.7-point gap
-indicates that broadband training largely fails to prepare the model for an interferer occupying
-a narrow band.
+Under the 0.5--1.5\,kHz interferer, MC raised UA from 19.1\% to 23.7\%, seven points above chance. The same model achieved 48.4\% under white noise at the same whole-clip SNR. The 24.7-point gap between these conditions shows how much performance depended on the spectral extent of the interferer even after broadband training.
 
-\paragraph{Augmenting in the failing dimension closes most of the gap.}
-MC+BL raises the narrowband condition from 23.7\% to 36.9\% (+13.25), and all five folds improve
-(+8.9, +11.2, +14.3, +10.4, +21.5; Fig.~\ref{fig:main}b), which makes a fold-level artefact
-unlikely. With the noise probability and the SNR distribution held fixed across the two regimes,
-mean clean UA decreased by 0.67 points (51.7\%$\rightarrow$51.1\%), and broadband conditions
-changed by at most 1.2 points, with the largest drop on white noise at 0\,dB
-(48.4\%$\rightarrow$47.2\%). The effect is selective: mean UA under band-limited noise improves by
-13.3 points at 0\,dB and by about 8.4 points at $-5$\,dB (Appendix~\ref{app:results}), while the
-broadband white-noise and babble conditions move by at most 1.2 points. The repair is partial. Comparing the baseline with
-MC+BL under the interferer, anger recall rises from 13.4\% to 53.3\%, happiness from 1.6\% to
+\paragraph{Benefits and costs of band-limited augmentation.}
+MC+BL raises mean narrowband UA from 23.7\% to 36.9\% (+13.25), and all five folds improve
+(+8.9, +11.2, +14.3, +10.4, +21.5; Fig.~\ref{fig:main}b), so no single fold accounts for the gain. With the noise probability and the SNR distribution held fixed across the two regimes,
+mean clean UA decreased by 0.67 points (51.7\%$\rightarrow$51.1\%), and UA under broadband noise changed by at most 1.2 points, with the largest drop on white noise at 0\,dB
+(48.4\%$\rightarrow$47.2\%). The narrowband gain was
+13.3 points at 0\,dB and about 8.4 points at $-5$\,dB (Appendix~\ref{app:results}), while UA under broadband white noise and babble changed by at most 1.2 points. Comparing the baseline with MC+BL under the narrowband interferer, we find that anger recall rises from 13.4\% to 53.3\%, happiness from 1.6\% to
 37.3\%, fear from 0.2\% to
 12.0\% and sadness from 0.0\% to 24.9\%; fear and neutral (18.5\%) retain the lowest recall
 (Table~\ref{tab:perclass} in Appendix~\ref{app:results}). Under band-limited noise at 0\,dB the
@@ -186,43 +107,21 @@ baseline predicted \emph{disgust} for 96.6\% of utterances, compared with 52.3\%
 \section{Discussion}
 
 \paragraph{Interpretation of Results.}
-The three observations form one argument. Had augmentation merely widened the range of SNRs seen
-in training, MC would have helped the narrowband condition as much as the broadband one; it did
-not. These results suggest that augmentation shapes which spectral regions the model can rely on,
-but we do not measure that internal quantity directly: the argument rests on the pattern across
-conditions, not on an analysis of the network's representation.
+The range of training SNRs alone does not explain the pattern: MC recovered much more recall under broadband noise than under narrowband interference. The paired comparisons suggest that the spectrum of the training noise shapes which regions the model can rely on. This interpretation comes from recognition performance across conditions; we did not measure the model's internal representations.
 
 \paragraph{Limitations.}
-(i) The augmented regimes were validated 22 times per fold and the baseline 64 times, so the
-checkpoint-selection protocol differs; part of the 2.9-point clean difference may therefore
-reflect selection rather than augmentation, and we do not attribute all of it to the training
-noise. (ii) Babble is synthesised from the same fold's training actors and test noise comes from
-the same generator as training noise, so these are matched-condition results. (iii) A
-full-token-attention control would need about 49\,GB at the first layer, so whether block
-attention itself is more noise-tolerant remains untested. (iv) The band-limited fix was designed
-after the narrowband failure had been observed; randomising both edges reduces, but does not
-remove, the risk of tuning to the evaluation band, and independent confirmation remains untested.
+(i) We evaluated the augmented regimes on the validation set 22 times per fold and the baseline 64 times. The 2.9-point difference in clean UA may therefore partly reflect checkpoint selection. (ii) We synthesised babble from each fold's training actors and used the same noise generator for training and evaluation. The results concern matched noise conditions. (iii) A full-token-attention control would require about 49\,GB at the first layer. We therefore did not test whether block attention itself improves noise tolerance. (iv) We designed the band-limited augmentation after observing the narrowband deficit. Randomising the band edges reduces the risk of tuning to the evaluation band, but independent confirmation is still needed.
 
 \paragraph{Ethical Considerations.}
-CREMA-D is a public corpus collected with actor consent, but emotion inference is dual-use: the
-same robustness that helps a tutoring system also eases covert affect monitoring. Accuracy is
-also uneven across speakers (per-actor standard deviation $\approx 0.10$ on clean speech) and the
-corpus covers a narrow demographic range. We release exact splits and recommend per-group rather
-than averaged accuracy reporting.
+CREMA-D is a public corpus collected with the actors' consent. More reliable emotion recognition could help a tutoring system interpret noisy speech, but it could also facilitate covert monitoring. Performance varies across speakers (per-actor standard deviation $\approx 0.10$ on clean speech), and the corpus covers a narrow demographic range. We release the exact splits and recommend reporting accuracy by group rather than relying on an overall average.
 
 \section{Conclusion}
 
 \paragraph{Summary and future work.}
-Broadband augmentation buys robustness to broadband noise and leaves a spectral blind spot:
-23.7\% UA against a narrowband interferer where the same model reaches 48.4\% against white noise
-at the same SNR. Band-limited augmentation reaches 36.9\% on average over the five folds, with
-every fold improving, at a clean cost below one point; the residual errors show the repair is
-partial. Extensions include real noise corpora~\cite{musan}, the architectural control we could
-not afford, and a class-balanced objective for the classes that stay weak.
+At the same SNR, a model trained with broadband augmentation reached 23.7\% UA under narrowband interference and 48.4\% under white noise. With band-limited augmentation, mean narrowband UA rose to 36.9\% over five folds. Every fold improved, and the mean loss on clean speech was below one point. The remaining errors show that the improvement is partial. Future work could test real noise recordings~\cite{musan}, compare block attention with full-token attention when memory permits, and evaluate a class-balanced objective for emotions with low recall.
 
 \paragraph{Broader Impact.}
-Our contribution is a training recipe, not a new capability: it makes an existing capability more
-reliable, and therefore sharpens rather than settles the question of appropriate use.
+The training change makes an existing emotion recognizer more reliable under the interference we tested. Better performance under noise matters both for intended uses and for decisions about where emotion recognition is appropriate.
 
 \label{endmain}
 {\small
@@ -284,29 +183,20 @@ Information Processing Systems}, 2017.
 \input{snippets/fig2_include.tex}
 
 \section{Exploratory Transfer Test}
-To probe whether robustness transfers across noise types, we trained one additional model on
-white noise only (same recipe, fold 0) and evaluated it under babble on the same fold. Its babble
-UA at 10\,dB was 38.6\%, against 40.3\% for the un-augmented baseline (fold 0) and 44.7\% for MC
-(fold 0; 48.5\% averaged over folds). No improvement was observed. This is a single-fold
-exploratory observation and we do not treat it as evidence; it is reported because it is
-consistent with the view that what augmentation installs is type-specific.
+We tested transfer from white noise to babble by training one additional model with white noise alone, using the same training protocol on fold 0. Under babble at 10\,dB, its UA was 38.6\%, compared with 40.3\% for the baseline (fold 0) and 44.7\% for MC (fold 0; 48.5\% averaged over folds). White-noise training did not improve on the baseline in this fold. This exploratory comparison is consistent with a benefit specific to the training noise, but a single fold cannot establish that conclusion.
 
 \section{Implementation Details}
 \label{app:impl}
-Training used one NVIDIA RTX PRO 6000 Blackwell GPU, about eleven minutes per fold. The front-end
-is implemented in PyTorch (a learnable mel filterbank applied through \texttt{torch.stft}); NumPy
-is used only for reference feature checks and for the noise generators. 96 unit tests cover the
+We trained on one NVIDIA RTX PRO 6000 Blackwell GPU, taking about eleven minutes per fold. The PyTorch front-end applies a learnable mel filterbank to the output of \texttt{torch.stft}. We use NumPy
+only for reference feature checks and for the noise generators. 96 unit tests cover the
 attention shapes, the feature pipeline, the split logic, and the noise generators. Code, the
 five-fold split file, per-sample test predictions, and the scripts that regenerate every table and
-figure are available from the authors.
+figure are available at \url{https://github.com/Osborn-341/bat-noise-ser}.
 
 \paragraph{Choices the paper leaves open.}
-The block shapes are $25\times8$, $5\times16$, $9\times8$, $7\times8$, $8\times4$ and $4\times4$
-for the six layers, giving 40, 100, 28, 36, 16 and 32 blocks respectively. Cross-block attention
+The six layers use blocks of shape $25\times8$, $5\times16$, $9\times8$, $7\times8$, $8\times4$ and $4\times4$, giving 40, 100, 28, 36, 16 and 32 blocks respectively. Cross-block attention
 first compresses the channel axis into $c=C/96$ groups by average pooling, so each block becomes
-one token of dimension $h{\times}w$; attention runs over the block axis, a linear projection and
-sigmoid produce one gate per block and group, the gates are averaged over groups, and the block's
-activations are scaled by the result. Downsampling uses $k{=}3$, $s{=}2$, $p{=}1$, so a length $L$
+one token of dimension $h{\times}w$ per group. Attention runs over the block axis. A linear projection followed by a sigmoid produces one gate per block and group. We average these gates over groups and use the result to scale each block's activations. Downsampling uses $k{=}3$, $s{=}2$, $p{=}1$, so a length $L$
 becomes $\lfloor (L{+}1)/2 \rfloor$ (125$\rightarrow$63$\rightarrow$32). Absolute positional
 encoding is added to the time--frequency embedding, sinusoidal along the frequency axis.
 SpecAugment (two masks, $\le 20$ frames and $\le 10$ bands) is applied to the mel branch in all
